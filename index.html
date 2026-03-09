@@ -1,0 +1,685 @@
+!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutsches Alphabet Quiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0f0c29;
+    --card: #1a1740;
+    --accent1: #ff6b6b;
+    --accent2: #ffd93d;
+    --accent3: #6bcb77;
+    --accent4: #4d96ff;
+    --text: #f0eeff;
+    --muted: #a89cc8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(77,150,255,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(255,107,107,0.10) 0%, transparent 50%);
+    font-family: 'Nunito', sans-serif;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  #app { width: 100%; max-width: 600px; position: relative; }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    background: rgba(255,255,255,0.07);
+    border-radius: 20px;
+    height: 10px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent4), var(--accent1));
+    border-radius: 20px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 0 12px rgba(77,150,255,0.6);
+  }
+  .progress-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: right;
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border-radius: 28px;
+    padding: 40px 36px;
+    border: 1.5px solid rgba(255,255,255,0.07);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+    animation: slideIn 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes slideIn {
+    from { opacity:0; transform: translateY(24px) scale(0.97); }
+    to   { opacity:1; transform: translateY(0) scale(1); }
+  }
+
+  .question-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.9rem;
+    color: var(--accent4);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .question-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.35rem;
+    color: var(--text);
+    margin-bottom: 30px;
+    line-height: 1.4;
+  }
+
+  /* AUDIO BUTTON */
+  .audio-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: linear-gradient(135deg, rgba(77,150,255,0.18), rgba(77,150,255,0.06));
+    border: 1.5px solid rgba(77,150,255,0.35);
+    border-radius: 18px;
+    padding: 18px 28px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+    margin-bottom: 32px;
+    color: var(--text);
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+  }
+  .audio-btn:hover {
+    background: linear-gradient(135deg, rgba(77,150,255,0.28), rgba(77,150,255,0.12));
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(77,150,255,0.2);
+  }
+  .audio-btn:active { transform: scale(0.97); }
+  .audio-btn.playing { border-color: var(--accent2); }
+
+  .speaker-icon {
+    width: 46px; height: 46px;
+    background: linear-gradient(135deg, var(--accent4), #6bcb77);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.3rem;
+    box-shadow: 0 4px 16px rgba(77,150,255,0.35);
+    transition: transform 0.2s;
+  }
+  .audio-btn.playing .speaker-icon {
+    animation: pulse 0.8s ease-in-out infinite alternate;
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+  }
+  @keyframes pulse { from {transform:scale(1);} to {transform:scale(1.15);} }
+
+  .audio-hint { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  /* OPTIONS */
+  .options { display: grid; gap: 14px; }
+
+  .option-btn {
+    background: rgba(255,255,255,0.04);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 18px 24px;
+    cursor: pointer;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.25rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .option-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .option-btn:hover:not(:disabled)::before { opacity: 1; }
+  .option-btn:hover:not(:disabled) {
+    border-color: rgba(77,150,255,0.5);
+    background: rgba(77,150,255,0.08);
+    transform: translateX(4px);
+  }
+  .option-btn:disabled { cursor: default; transform: none !important; }
+
+  .option-letter {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+
+  .option-btn.correct {
+    background: rgba(107,203,119,0.15);
+    border-color: var(--accent3);
+    animation: bounceIn 0.4s ease;
+  }
+  .option-btn.correct .option-letter { background: rgba(107,203,119,0.3); }
+
+  .option-btn.wrong {
+    background: rgba(255,107,107,0.12);
+    border-color: var(--accent1);
+    animation: shake 0.4s ease;
+  }
+  .option-btn.wrong .option-letter { background: rgba(255,107,107,0.25); }
+
+  @keyframes bounceIn {
+    0%  { transform: scale(1); }
+    40% { transform: scale(1.04); }
+    70% { transform: scale(0.98); }
+    100%{ transform: scale(1); }
+  }
+  @keyframes shake {
+    0%,100%{ transform: translateX(0); }
+    20%    { transform: translateX(-6px); }
+    40%    { transform: translateX(6px); }
+    60%    { transform: translateX(-4px); }
+    80%    { transform: translateX(4px); }
+  }
+
+  /* NEXT BTN */
+  .next-btn {
+    display: none;
+    margin-top: 24px;
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent4), #6bcb77);
+    border: none;
+    border-radius: 16px;
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 8px 24px rgba(77,150,255,0.35);
+    letter-spacing: 0.03em;
+  }
+  .next-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(77,150,255,0.45); }
+  .next-btn:active { transform: scale(0.97); }
+  .next-btn.visible { display: block; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(10px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* FEEDBACK TOAST */
+  .feedback {
+    text-align: center;
+    margin-top: 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    min-height: 22px;
+    transition: all 0.3s;
+  }
+  .feedback.correct-msg { color: var(--accent3); }
+  .feedback.wrong-msg   { color: var(--accent1); }
+
+  /* SCORE STRIP */
+  .score-strip {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 24px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .score-strip span { display: flex; align-items: center; gap: 5px; }
+  .dot-green { width:9px;height:9px;border-radius:50%;background:var(--accent3);display:inline-block; }
+  .dot-red   { width:9px;height:9px;border-radius:50%;background:var(--accent1);display:inline-block; }
+
+  /* ===== FINAL SCREEN ===== */
+  #final-screen {
+    display: none;
+    text-align: center;
+    animation: slideIn 0.5s ease;
+  }
+  .trophy { font-size: 5rem; margin-bottom: 16px; animation: spin 1s ease; }
+  @keyframes spin {
+    from { transform: rotateY(0deg) scale(0); }
+    to   { transform: rotateY(360deg) scale(1); }
+  }
+  .final-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 3rem;
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+  .final-sub {
+    color: var(--muted);
+    font-size: 1rem;
+    margin-bottom: 32px;
+  }
+  .final-score {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem;
+    color: var(--accent4);
+    margin-bottom: 32px;
+  }
+  .restart-btn {
+    padding: 18px 48px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+    border: none;
+    border-radius: 50px;
+    color: #1a1740;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 8px 24px rgba(255,107,107,0.4);
+  }
+  .restart-btn:hover { transform: scale(1.05); box-shadow: 0 12px 36px rgba(255,107,107,0.5); }
+
+  /* CONFETTI */
+  .confetti-piece {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    top: -10px;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+    pointer-events: none;
+    z-index: 9999;
+  }
+  @keyframes confettiFall {
+    0%   { transform: translateY(0) rotate(0deg); opacity:1; }
+    90%  { opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity:0; }
+  }
+
+  /* HEADER */
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .flag { font-size: 2rem; }
+  .quiz-main-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem;
+    color: var(--text);
+  }
+  .quiz-main-sub { font-size: 0.8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Quiz UI -->
+  <div id="quiz-screen">
+    <div class="quiz-header">
+      <span class="flag">🇩🇪</span>
+      <div>
+        <div class="quiz-main-title">Deutsches Alphabet</div>
+        <div class="quiz-main-sub">Repaso del abecedario alemán</div>
+      </div>
+    </div>
+
+    <div class="progress-label" id="progress-label">Pregunta 1 de 30</div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+    </div>
+
+    <div class="card" id="question-card">
+      <div class="question-num" id="q-num">PREGUNTA 1</div>
+      <div class="question-title">¿Cuál letra corresponde a este sonido?</div>
+
+      <button class="audio-btn" id="audio-btn" onclick="playCurrentLetter()">
+        <div class="speaker-icon">🔊</div>
+        <div>
+          <div>Escuchar sonido</div>
+          <div class="audio-hint">Haz clic para reproducir</div>
+        </div>
+      </button>
+
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="next-btn" onclick="nextQuestion()">Siguiente →</button>
+    </div>
+
+    <div class="score-strip">
+      <span><span class="dot-green"></span> Correctas: <b id="score-correct">0</b></span>
+      <span><span class="dot-red"></span> Incorrectas: <b id="score-wrong">0</b></span>
+    </div>
+  </div>
+
+  <!-- Final Screen -->
+  <div id="final-screen">
+    <div class="card" style="padding:48px 36px;">
+      <div class="trophy">🏆</div>
+      <div class="final-title">Herzlichen Glückwunsch!</div>
+      <div class="final-sub">¡Completaste todas las preguntas!</div>
+      <div class="final-score" id="final-score-text"></div>
+      <button class="restart-btn" onclick="restartQuiz()">🔄 Nochmal üben</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const alphabet = [
+  { letter: 'A', phonetic: 'ah', ipa: '/aː/' },
+  { letter: 'B', phonetic: 'beh', ipa: '/beː/' },
+  { letter: 'C', phonetic: 'tseh', ipa: '/tseː/' },
+  { letter: 'D', phonetic: 'deh', ipa: '/deː/' },
+  { letter: 'E', phonetic: 'eh', ipa: '/eː/' },
+  { letter: 'F', phonetic: 'ef', ipa: '/ɛf/' },
+  { letter: 'G', phonetic: 'geh', ipa: '/ɡeː/' },
+  { letter: 'H', phonetic: 'hah', ipa: '/haː/' },
+  { letter: 'I', phonetic: 'ih', ipa: '/iː/' },
+  { letter: 'J', phonetic: 'yot', ipa: '/jɔt/' },
+  { letter: 'K', phonetic: 'kah', ipa: '/kaː/' },
+  { letter: 'L', phonetic: 'el', ipa: '/ɛl/' },
+  { letter: 'M', phonetic: 'em', ipa: '/ɛm/' },
+  { letter: 'N', phonetic: 'en', ipa: '/ɛn/' },
+  { letter: 'O', phonetic: 'oh', ipa: '/oː/' },
+  { letter: 'P', phonetic: 'peh', ipa: '/peː/' },
+  { letter: 'Q', phonetic: 'kuh', ipa: '/kuː/' },
+  { letter: 'R', phonetic: 'er', ipa: '/ɛʁ/' },
+  { letter: 'S', phonetic: 'es', ipa: '/ɛs/' },
+  { letter: 'T', phonetic: 'teh', ipa: '/teː/' },
+  { letter: 'U', phonetic: 'uh', ipa: '/uː/' },
+  { letter: 'V', phonetic: 'fau', ipa: '/faʊ/' },
+  { letter: 'W', phonetic: 'veh', ipa: '/veː/' },
+  { letter: 'X', phonetic: 'iks', ipa: '/ɪks/' },
+  { letter: 'Y', phonetic: 'üpsilon', ipa: '/ˈʏpsilɔn/' },
+  { letter: 'Z', phonetic: 'tset', ipa: '/tsɛt/' },
+  { letter: 'Ä', phonetic: 'ah-umlaut', ipa: '/ɛː/' },
+  { letter: 'Ö', phonetic: 'oh-umlaut', ipa: '/øː/' },
+  { letter: 'Ü', phonetic: 'uh-umlaut', ipa: '/yː/' },
+  { letter: 'ß', phonetic: 'eszett', ipa: '/ɛsˈtsɛt/' },
+];
+
+// ===================== STATE =====================
+let questions = [];
+let currentQ = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let answered = false;
+let synth = window.speechSynthesis;
+let utterance = null;
+
+// ===================== CONFUSABLE GROUPS =====================
+// Letters that sound or look alike in German — used to pick tricky distractors
+const confusables = {
+  'A': ['Ä','E','O'],
+  'Ä': ['A','E','Ö'],
+  'B': ['P','D','V'],
+  'C': ['Z','K','S'],
+  'D': ['T','B','P'],
+  'E': ['I','Ä','A'],
+  'F': ['V','P','W'],
+  'G': ['K','J','Q'],
+  'H': ['A','K','R'],
+  'I': ['E','Ü','Y'],
+  'J': ['Y','G','I'],
+  'K': ['G','Q','C'],
+  'L': ['R','N','M'],
+  'M': ['N','L','W'],
+  'N': ['M','R','L'],
+  'O': ['Ö','U','A'],
+  'Ö': ['O','Ü','U'],
+  'P': ['B','F','D'],
+  'Q': ['K','G','C'],
+  'R': ['L','N','W'],
+  'S': ['Z','C','ß'],
+  'ß': ['S','Z','C'],
+  'T': ['D','P','Z'],
+  'U': ['Ü','O','A'],
+  'Ü': ['U','Ö','Y'],
+  'V': ['F','W','B'],
+  'W': ['V','F','M'],
+  'X': ['S','Z','K'],
+  'Y': ['J','I','Ü'],
+  'Z': ['S','C','T'],
+};
+
+// ===================== BUILD QUESTIONS =====================
+function buildQuestions() {
+  const pool = [];
+  while (pool.length < 30) {
+    pool.push(...[...alphabet].sort(() => Math.random() - 0.5));
+  }
+  const chosen = pool.slice(0, 30);
+
+  questions = chosen.map((correct) => {
+    // Try to pick 2 confusable distractors; fall back to random if needed
+    const preferred = (confusables[correct.letter] || [])
+      .map(l => alphabet.find(a => a.letter === l))
+      .filter(Boolean);
+
+    const shuffledPreferred = [...preferred].sort(() => Math.random() - 0.5);
+    const fallback = alphabet
+      .filter(l => l.letter !== correct.letter && !preferred.find(p => p.letter === l.letter))
+      .sort(() => Math.random() - 0.5);
+
+    const distractors = [...shuffledPreferred, ...fallback].slice(0, 2);
+    const options = [correct, ...distractors].sort(() => Math.random() - 0.5);
+    return { correct, options };
+  });
+}
+
+// ===================== RENDER =====================
+function renderQuestion() {
+  answered = false;
+  const q = questions[currentQ];
+
+  document.getElementById('q-num').textContent = `PREGUNTA ${currentQ + 1}`;
+  document.getElementById('progress-label').textContent = `Pregunta ${currentQ + 1} de 30`;
+  document.getElementById('progress-bar').style.width = `${(currentQ / 30) * 100}%`;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').className = 'next-btn';
+
+  const audioBtn = document.getElementById('audio-btn');
+  audioBtn.classList.remove('playing');
+  audioBtn.querySelector('.audio-hint').textContent = 'Haz clic para reproducir';
+
+  // Render options
+  const optionsEl = document.getElementById('options');
+  optionsEl.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${['A','B','C'][i]}</span><span>${opt.letter}</span>`;
+    btn.onclick = () => checkAnswer(opt.letter, btn);
+    optionsEl.appendChild(btn);
+  });
+
+  // Animate card
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = 'slideIn 0.4s cubic-bezier(.4,0,.2,1)';
+
+  // Auto-play after short delay
+  setTimeout(() => playCurrentLetter(), 600);
+}
+
+// ===================== AUDIO =====================
+function playCurrentLetter() {
+  const q = questions[currentQ];
+  const audioBtn = document.getElementById('audio-btn');
+
+  if (synth.speaking) synth.cancel();
+
+  utterance = new SpeechSynthesisUtterance(q.correct.letter);
+  utterance.lang = 'de-DE';
+  utterance.rate = 0.7;
+  utterance.pitch = 1.1;
+
+  // Try to find a German voice
+  const voices = synth.getVoices();
+  const deVoice = voices.find(v => v.lang.startsWith('de'));
+  if (deVoice) utterance.voice = deVoice;
+
+  audioBtn.classList.add('playing');
+  audioBtn.querySelector('.audio-hint').textContent = 'Reproduciendo…';
+
+  utterance.onend = () => {
+    audioBtn.classList.remove('playing');
+    audioBtn.querySelector('.audio-hint').textContent = 'Haz clic para repetir';
+  };
+  utterance.onerror = () => {
+    audioBtn.classList.remove('playing');
+    audioBtn.querySelector('.audio-hint').textContent = 'Error — intenta de nuevo';
+  };
+
+  synth.speak(utterance);
+}
+
+// ===================== CHECK ANSWER =====================
+function checkAnswer(selected, btnEl) {
+  if (answered) return;
+  answered = true;
+
+  const correct = questions[currentQ].correct.letter;
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const feedback = document.getElementById('feedback');
+
+  if (selected === correct) {
+    btnEl.classList.add('correct');
+    feedback.textContent = '✅ ¡Richtig! Muy bien 🎉';
+    feedback.className = 'feedback correct-msg';
+    correctCount++;
+    document.getElementById('score-correct').textContent = correctCount;
+
+    // Show next button
+    setTimeout(() => {
+      document.getElementById('next-btn').className = 'next-btn visible';
+    }, 500);
+  } else {
+    btnEl.classList.add('wrong');
+    feedback.textContent = `❌ Incorrecto. La respuesta era: ${correct}`;
+    feedback.className = 'feedback wrong-msg';
+    wrongCount++;
+    document.getElementById('score-wrong').textContent = wrongCount;
+
+    // Highlight correct
+    allBtns.forEach(b => {
+      const letter = b.querySelector('span:last-child').textContent.trim();
+      if (letter === correct) b.classList.add('correct');
+    });
+
+    setTimeout(() => {
+      document.getElementById('next-btn').className = 'next-btn visible';
+    }, 800);
+  }
+}
+
+// ===================== NEXT =====================
+function nextQuestion() {
+  if (synth.speaking) synth.cancel();
+  currentQ++;
+  if (currentQ >= 30) {
+    showFinal();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ===================== FINAL =====================
+function showFinal() {
+  document.getElementById('progress-bar').style.width = '100%';
+  document.getElementById('quiz-screen').style.display = 'none';
+  const final = document.getElementById('final-screen');
+  final.style.display = 'block';
+
+  const pct = Math.round((correctCount / 30) * 100);
+  document.getElementById('final-score-text').textContent =
+    `${correctCount} de 30 correctas (${pct}%)`;
+
+  launchConfetti();
+}
+
+// ===================== CONFETTI =====================
+function launchConfetti() {
+  const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff9ff3','#fff'];
+  const shapes = ['circle', 'square', 'rect'];
+
+  for (let i = 0; i < 140; i++) {
+    setTimeout(() => {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const shape = shapes[Math.floor(Math.random() * shapes.length)];
+      const size = Math.random() * 10 + 6;
+      piece.style.cssText = `
+        left: ${Math.random() * 100}vw;
+        background: ${color};
+        width: ${shape === 'rect' ? size * 2 : size}px;
+        height: ${size}px;
+        border-radius: ${shape === 'circle' ? '50%' : '2px'};
+        animation-duration: ${Math.random() * 2 + 2}s;
+        animation-delay: ${Math.random() * 1.5}s;
+        transform-origin: center;
+      `;
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), 5000);
+    }, i * 15);
+  }
+}
+
+// ===================== RESTART =====================
+function restartQuiz() {
+  currentQ = 0;
+  correctCount = 0;
+  wrongCount = 0;
+  document.getElementById('score-correct').textContent = '0';
+  document.getElementById('score-wrong').textContent = '0';
+  document.getElementById('final-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  buildQuestions();
+  renderQuestion();
+}
+
+// ===================== INIT =====================
+// Wait for voices to load
+window.addEventListener('load', () => {
+  if (synth.getVoices().length === 0) {
+    synth.addEventListener('voiceschanged', init, { once: true });
+  } else {
+    init();
+  }
+});
+
+function init() {
+  buildQuestions();
+  renderQuestion();
+}
+</script>
+</body>
+</html>
